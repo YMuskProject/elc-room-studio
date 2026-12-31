@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ELC 爱因斯坦学习中心 · 空间演示</title>
+<link rel="icon" href="./mark.svg">
+<style>
+*{box-sizing:border-box}body{background:#101a2c;color:#f6f8ff;margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(94vw,1400px,max(820px,calc(170vh - 266px)));margin:0 auto;padding:clamp(10px,3vh,36px) 0}
+header,nav,h1,header a{display:flex;align-items:center}header{justify-content:space-between;margin-bottom:18px;gap:12px}h1{font-size:clamp(17px,2vw,25px);font-weight:600;gap:.55em;margin:0}h1 img{width:1.54em}
+header a{color:white;text-decoration:none;padding:11px 16px;background:#245aea;border-radius:9px;font-size:15px;font-weight:500;gap:10px}
+header a:hover{background:#3473ff}video{display:block;width:100%;border-radius:14px;aspect-ratio:16/9;background:#09111d}
+nav{margin-top:16px;gap:8px;display:grid;grid-template-columns:repeat(5,1fr)}button{color:#eff4ff;cursor:pointer;text-align:left;background:#1a2942;border:none;padding:13px;border-radius:9px;font:inherit;font-size:15px;line-height:1.6}
+button time{margin-right:10px;font-size:13px;color:#9dbbfc;font-variant-numeric:tabular-nums}button:hover,button[aria-current=true]{background:#25457c}button[aria-current=true] time{color:#f4f8ff}
+@media(max-width:960px){button time{display:block}button{font-size:14px}header a{padding:8px 12px;font-size:14px}}
+@media(max-width:670px){h1 span{display:none}h1{font-size:17px}header a{font-size:13px}nav{grid-template-columns:repeat(2,1fr)}button time{display:inline}button{font-size:14px;padding:11px 10px}button:last-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><img src="./mark.svg" alt="">ELC <span>爱因斯坦学习中心 · </span>空间演示</h1><a href="./?v=41#tour=17">进入三维空间 <b>→</b></a></header>
+<div style="position:relative"><video playsinline preload="auto" poster="./poster.jpg" aria-label="ELC 空间三维漫游与互动布置演示"></video><button id="progress" aria-live="polite" disabled style="position:absolute;bottom:5%;left:50%;transform:translateX(-50%);padding:8px 18px;text-align:center;white-space:nowrap">正在载入视频</button></div>
+<nav aria-label="视频章节">
+<button data-start="0" aria-current="true"><time>00:00</time>全馆总览</button>
+<button data-start="8"><time>00:08</time>前厅与展屏</button>
+<button data-start="16"><time>00:16</time>教室与工坊</button>
+<button data-start="38"><time>00:38</time>家具布置</button>
+<button data-start="49"><time>00:49</time>灯光与保存</button>
+</nav>
+</main>
+<script>
+const video=document.querySelector('video'), chapters=[...document.querySelectorAll('button[data-start]')];
+async function fetchPart(name){
+ for(let i=0;i<3;i++){
+  try{
+   const res=await fetch(name)
+   if(!res.ok)throw Error(res.status)
+   return await res.arrayBuffer()
+  }catch(e){
+   if(i===2)throw e
+   await new Promise(r=>setTimeout(r,400*(i+1)))
+  }
+ }
+}
+const statusBtn=document.querySelector('#progress')
+async function loadFilm(){
+ statusBtn.disabled=true
+ statusBtn.textContent='正在载入视频'
+ chapters.forEach(b=>b.disabled=true)
+ try{
+  let loaded=0
+  const chunks=await Promise.all(Array.from({length:7},async (_,i)=>{
+   const part=await fetchPart('./demo-'+i+'.bin')
+   statusBtn.textContent='正在载入视频  '+Math.round(++loaded/7*100)+'%'
+   return part
+  }))
+  video.src=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}))
+  video.controls=true
+  statusBtn.hidden=true
+  chapters.forEach(b=>b.disabled=false)
+ }catch{
+  statusBtn.disabled=false
+  statusBtn.textContent='未能载入视频，点击重试'
+ }
+}
+statusBtn.onclick=loadFilm
+loadFilm()
+for(const b of chapters)b.onclick=()=>{video.currentTime=Number(b.dataset.start);video.play()};
+video.ontimeupdate=()=>{const section=chapters.filter(b=>+b.dataset.start<=video.currentTime).pop();for(const b of chapters)b.setAttribute('aria-current',String(b===section))}
+</script>
+</body>
+</html>
